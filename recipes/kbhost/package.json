@@ -1,0 +1,11 @@
+{
+  "id": "kbhost",
+  "name": "KBHost",
+  "version": "1.0.0",
+  "description": "KBHost knowledge base and tools",
+  "main": "index.js",
+  "license": "MIT",
+  "config": {
+    "serviceURL": "https://kbhost.nl"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "dockge",
+  "name": "Dockge",
+  "version": "1.0.0",
+  "description": "Dockge, a manager for Docker Compose stacks",
+  "main": "index.js",
+  "license": "MIT",
+  "config": {
+    "hasCustomUrl": true
+  }
+}

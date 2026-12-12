@@ -1,0 +1,15 @@
+<meta charset="utf-8"><title>toggle test</title>
+<style>
+  /* variant A: calc in media query. 1 = aan, 0 = uit */
+  @media (min-width: calc(1px + 99999px * (1 - 1))) { #a { color: rgb(0, 128, 0); } }
+  @media (min-width: calc(1px + 99999px * (1 - 0))) { #b { color: rgb(255, 0, 0); } }
+
+  /* variant B: style container query */
+  :root { --t-on: 1; --t-off: 0; }
+  @container style(--t-on: 1) { #c { color: rgb(0, 128, 0); } }
+  @container style(--t-off: 1) { #d { color: rgb(255, 0, 0); } }
+</style>
+<p id="a">A aan (moet groen)</p>
+<p id="b">B uit (moet zwart)</p>
+<p id="c">C aan (moet groen)</p>
+<p id="d">D uit (moet zwart)</p>

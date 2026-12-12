@@ -1,0 +1,52 @@
+name: CI
+
+# A recipe is a manifest plus a few small modules, so there is nothing to
+# bundle or unit test. What can actually break one is a manifest Ferdium cannot
+# parse, a module Node cannot load, or a generated file that is out of date.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    name: Manifests, syntax and generated files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
+      - name: Every recipe has a valid manifest and loadable modules
+        run: |
+          for dir in recipes/*/; do
+            id=$(basename "$dir")
+            node -e '
+              const pkg = require("./" + process.argv[1] + "package.json");
+              const missing = ["id", "name", "version", "main", "config"].filter(
+                (key) => !pkg[key]
+              );
+              if (missing.length) {
+                console.error(process.argv[1] + " is missing: " + missing.join(", "));
+                process.exit(1);
+              }
+              if (pkg.id !== process.argv[2]) {
+                console.error(process.argv[1] + ": id differs from the folder name");
+                process.exit(1);
+              }
+              console.log(pkg.id + " " + pkg.version + " ok");
+            ' "$dir" "$id"
+            node --check "${dir}index.js"
+            node --check "${dir}webview.js"
+            test -f "${dir}icon.svg"
+          done
+
+      - name: The Inserve stylesheet is up to date with its source
+        run: |
+          python3 inserve-skin/tools/build-css.py
+          git diff --exit-code -- recipes/inserve/service.css
+
+      - name: The archives build
+        run: python3 scripts/build-zips.py

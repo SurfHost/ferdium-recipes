@@ -1,0 +1,161 @@
+<meta charset="utf-8">
+<title>Inserve Compact meetbank</title>
+<!--
+  Meetbank voor de skin. Draai `python tools/serve.py` en open
+  http://127.0.0.1:8899/inserve-skin/research/meetbank.html
+
+  Twee dingen tegelijk:
+  1. inventaris.js draait hier, zodat we zien of dat script nog foutloos werkt
+     voordat iemand het op de echte portal plakt.
+  2. De gebouwde skin wordt ingeladen en de meetbank rapporteert per element
+     hoeveel hoogte het scheelt.
+
+  De opmaak hieronder imiteert bewust een doorsnee portal (inputs van 38px,
+  knoppen van 40px, ruime celpadding). Zonder die opmaak meet je de standaard
+  van de browser en dat zegt niets over Inserve.
+-->
+<style>
+  /* Expliciet licht: zonder color-scheme en achtergrond kleurt een donkere
+     browser de pagina zwart en meet je iets wat op geen enkele portal lijkt. */
+  :root { color-scheme: light; }
+  body { font: 14px system-ui, sans-serif; margin: 0; color: #111; background: #fff; }
+  header.top { position: sticky; top: 0; height: 56px; padding: 12px 16px; background: #e8e8e8; box-sizing: border-box; }
+  nav { width: 220px; float: left; padding: 16px; background: #f2f2f2; height: 500px; box-sizing: border-box; }
+  nav a { display: block; padding: 10px 12px; text-decoration: none; }
+  main { margin-left: 260px; max-width: 900px; padding: 0 16px; }
+  .hero { min-height: 120px; padding: 32px; background: #f7f7f7; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { padding: 12px 10px; border-bottom: 1px solid #ddd; text-align: left; }
+  thead th { background: #f0f0f0; }
+  input, select { height: 38px; padding: 8px 12px; font-size: 14px; border: 1px solid #ccc; box-sizing: border-box; }
+  textarea { padding: 10px 12px; line-height: 1.7; font-size: 14px; }
+  button { height: 40px; padding: 10px 20px; font-size: 14px; }
+  label { display: block; margin-bottom: 8px; }
+  #meting { border-collapse: collapse; margin: 16px; clear: both; }
+  #meting td, #meting th { padding: 4px 10px; border: 1px solid #ccc; font-family: ui-monospace, monospace; }
+  #meting .winst { color: #076; font-weight: bold; }
+  #meting .verlies { color: #a00; font-weight: bold; }
+  #uitvoer { margin: 16px; max-height: 180px; overflow: auto; background: #f6f6f6; font-size: 11px; }
+  :root { --demo-accent: #06c; }
+</style>
+
+<header class="top">Toolbar</header>
+<nav role="navigation">
+  <a href="#">Tickets</a><a href="#">Uren</a><a href="#">Klanten</a><a href="#">Assets</a>
+  <button>Nieuw ticket</button>
+</nav>
+<main role="main">
+  <div class="hero"><h1>Kop met veel lucht eromheen</h1></div>
+  <table>
+    <thead><tr><th>Ref</th><th>Onderwerp</th><th>Klant</th><th>Behandelaar</th></tr></thead>
+    <tbody>
+      <tr><td>ZYL7R</td><td>Printer offline</td><td>Acme</td><td>Sam</td></tr>
+      <tr><td>ZYL7S</td><td>Wachtwoord reset</td><td>Acme</td><td>Sam</td></tr>
+      <tr><td>ZYL7T</td><td>Nieuwe medewerker aanmaken</td><td>Beta BV</td><td>Team</td></tr>
+      <tr><td>ZYL7U</td><td>VPN traag</td><td>Gamma</td><td>Sam</td></tr>
+      <tr><td>ZYL7V</td><td>Backup gefaald</td><td>Delta</td><td>Team</td></tr>
+      <tr><td>ZYL7W</td><td>Licentie uitbreiden</td><td>Epsilon</td><td>Sam</td></tr>
+      <tr><td>ZYL7X</td><td>Schijf vol op fileserver</td><td>Zeta</td><td>Team</td></tr>
+      <tr><td>ZYL7Y</td><td>Telefoon koppelen</td><td>Eta</td><td>Sam</td></tr>
+    </tbody>
+  </table>
+  <ul><li>een</li><li>twee</li><li>drie</li><li>vier</li><li>vijf</li></ul>
+  <form>
+    <label>Zoek</label>
+    <input type="text">
+    <select><option>Open</option></select>
+    <textarea rows="3"></textarea>
+    <button>Opslaan</button>
+  </form>
+</main>
+
+<script>
+  // inventaris.js wil aan het eind een bestand downloaden. Hier onderdrukken we dat.
+  HTMLAnchorElement.prototype.click = function () { window.__downloadName = this.download; };
+  window.addEventListener('error', (e) => { window.__scriptError = String(e.message); });
+
+  // Console-uitvoer zichtbaar maken zodat de meetbank ook zonder devtools leesbaar is.
+  const origLog = console.log;
+  console.log = (...args) => {
+    origLog(...args);
+    const pre = document.getElementById('uitvoer') || (() => {
+      const p = document.createElement('pre');
+      p.id = 'uitvoer';
+      document.body.appendChild(p);
+      return p;
+    })();
+    pre.textContent += args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ') + String.fromCharCode(10);
+  };
+</script>
+
+<script>
+  // De meting draait voor inventaris.js, zodat de uitvoer-pre de hoogtes niet vertekent.
+  // Een fout in een async blok verdwijnt stilletjes, vandaar de vangnetten.
+  window.addEventListener('unhandledrejection', (e) => {
+    document.body.insertAdjacentHTML('beforeend',
+      '<p id="meting" style="color:#a00">Meting mislukt: ' + (e.reason && e.reason.stack || e.reason) + '</p>');
+  });
+  (async () => {
+    const doelen = {
+      'tabelrij': 'tbody tr',
+      'hele tabel': 'table',
+      'input': 'input',
+      'select': 'select',
+      'textarea': 'textarea',
+      'knop': 'button',
+      'menu-item': 'nav a',
+      'kopblok': '.hero',
+      'inhoud (main)': 'main',
+    };
+    const meet = () => {
+      const r = {};
+      for (const [naam, sel] of Object.entries(doelen)) {
+        const el = document.querySelectorAll(sel)[1] || document.querySelector(sel);
+        r[naam] = el ? Math.round(el.getBoundingClientRect().height) : null;
+      }
+      r['rijen in beeld'] = [...document.querySelectorAll('tbody tr')].filter((el) => {
+        const b = el.getBoundingClientRect();
+        return b.top >= 0 && b.bottom <= innerHeight;
+      }).length;
+      return r;
+    };
+
+    const voor = meet();
+
+    let css = '';
+    try {
+      css = await fetch('../../recipes/inserve/service.css?t=' + Math.random()).then((r) => (r.ok ? r.text() : ''));
+    } catch (e) { /* server draait niet vanuit de repo-root */ }
+
+    const rij = (naam, a, b, omgekeerd) => {
+      const winst = a && b ? Math.round((1 - b / a) * 100) : 0;
+      const klasse = omgekeerd ? (b > a ? 'winst' : b < a ? 'verlies' : '') : winst > 0 ? 'winst' : winst < 0 ? 'verlies' : '';
+      const tekst = omgekeerd ? (b > a ? '+' + (b - a) : b - a) : winst + '%';
+      return `<tr><td>${naam}</td><td>${a}</td><td>${b}</td><td class="${klasse}">${tekst}</td></tr>`;
+    };
+
+    if (!css) {
+      document.body.insertAdjacentHTML('beforeend',
+        '<p id="meting" style="color:#a00">recipes/inserve/service.css niet gevonden. Draai eerst <code>python tools/build-css.py</code> en serveer vanuit de repo-root met <code>python tools/serve.py</code>.</p>');
+      return;
+    }
+
+    const st = document.createElement('style');
+    st.id = 'ic-skin';
+    st.textContent = css;
+    document.head.appendChild(st);
+    // Geen requestAnimationFrame: die staat stil zolang het tabblad op de
+    // achtergrond ligt, en dan blijft de meting eeuwig hangen.
+    document.body.offsetHeight; // forceert herberekening van de opmaak
+    await new Promise((r) => setTimeout(r, 50));
+    const na = meet();
+
+    let html = '<table id="meting"><thead><tr><th>element</th><th>zonder skin</th><th>met skin</th><th>verschil</th></tr></thead><tbody>';
+    for (const naam of Object.keys(doelen)) html += rij(naam, voor[naam], na[naam]);
+    html += rij('rijen in beeld', voor['rijen in beeld'], na['rijen in beeld'], true);
+    html += '</tbody></table>';
+    document.body.insertAdjacentHTML('beforeend', html);
+  })();
+</script>
+
+<script src="./inventaris.js"></script>

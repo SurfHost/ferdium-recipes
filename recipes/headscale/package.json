@@ -1,0 +1,11 @@
+{
+  "id": "headscale",
+  "name": "Headscale",
+  "version": "1.0.0",
+  "description": "Headscale admin interface",
+  "main": "index.js",
+  "license": "MIT",
+  "config": {
+    "hasCustomUrl": true
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "topdesk",
+  "name": "TOPdesk",
+  "version": "1.0.9",
+  "description": "TOPdesk IT Service Management",
+  "main": "index.js",
+  "license": "MIT",
+  "config": {
+    "serviceURL": "https://{teamId}.topdesk.net",
+    "hasTeamId": true,
+    "urlInputSuffix": ".topdesk.net"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "octoja",
+  "name": "octoja",
+  "version": "1.1.0",
+  "description": "octoja RMM",
+  "main": "index.js",
+  "license": "MIT",
+  "config": {
+    "serviceURL": "https://{teamId}.eu1.octoja.cloud",
+    "hasTeamId": true,
+    "urlInputSuffix": ".eu1.octoja.cloud",
+    "hasCustomUrl": true
+  }
+}

@@ -1,0 +1,823 @@
+/* Gegenereerd door tools/build-css.py uit inserve.user.css.
+   Niet met de hand aanpassen: wijzig de bron en draai het script opnieuw.
+   Standaardwaarden: baseFont=15px, rowPad=3px, lineHeight=1.35, labelWidth=130px, compactTables=1, stickyHeads=1, compactForms=1, compactLayout=1, compactNav=1, compactDetail=1, inlineLabels=1, flatUI=1, darkColors=1, bgPaneel=#151515, bgBasis=#111111, randKleur=#232527, hideChrome=0, hideRmmWidget=1 */
+
+/* -----------------------------------------------------------------------------
+ * Hoe de aan/uit-vinkjes werken
+ *
+ * Stylus vervangt een variabeleplaatshouder door de waarde 1 (aan) of 0 (uit).
+ * Dat getal gaat in een media query die daardoor altijd of nooit waar is:
+ *
+ *   waarde 1  ->  min-width: calc(1px + 99999px * (1 - 1))  =  1px       -> altijd waar
+ *   waarde 0  ->  min-width: calc(1px + 99999px * (1 - 0))  =  100000px  -> nooit waar
+ *
+ * Geverifieerd in Chromium 148, werkt ook in Firefox.
+ *
+ * Waarop dit gebaseerd is
+ *
+ * Op metingen aan de echte portal, niet op aannames. Inserve draait op Vue met
+ * CoreUI (Bootstrap 4), vue-sidebar-menu en vue-select, en zet 186 CSS-variabelen
+ * op :root. Elke regel hieronder heeft een gemeten aanleiding, met het getal erbij.
+ *
+ * Twee vuistregels, en waarom ze soms botsen
+ *
+ * 1. Stuur op een CSS-variabele als die bestaat. Dat overleeft een herbouw van de
+ *    markup, in tegenstelling tot een selector op een klasse.
+ * 2. Houd de specificiteit laag met :where(), zodat het thema van Inserve wint
+ *    waar dat hoort (kleuren, donker thema).
+ *
+ * Uitzondering, en dit is de belangrijkste les uit het afstellen: Bootstrap-
+ * utilityklassen als .mt-3, .py-2 en .mb-3 gebruiken zelf !important. Bij twee
+ * keer !important wint niet de laatste regel maar de hoogste specificiteit, en
+ * :where() telt als nul. Waar we tegen zo'n utility opboksen staat de selector
+ * daarom bewust zonder :where(), met echte klassenspecificiteit. Die regels zijn
+ * hieronder gemarkeerd. Vergeet bij een vaste hoogte nooit min-height mee te
+ * nemen: height:auto alleen is niet genoeg.
+ * -------------------------------------------------------------------------- */
+
+
+
+/* === Laag 0: tokens. Staat altijd aan, de rest leest hieruit. ============== */
+:root {
+  --ic-font: 15px;
+  --ic-row-pad: 3px;
+  --ic-line: 1.35;
+  --ic-label-width: 130px;
+  --ic-bg-paneel: #151515;
+  --ic-bg-basis: #111111;
+  --ic-rand: #232527;
+}
+
+/* De rootgrootte is de sterkste knop die er is: Bootstrap rekent vrijwel alle
+   padding, marges en gaps in rem, dus die krimpen evenredig mee. Inserve staat
+   standaard op 16px. */
+html {
+  font-size: var(--ic-font) !important;
+}
+
+/* Gemeten: body 14px met regelafstand 21px, dus 1.5. */
+body {
+  line-height: var(--ic-line);
+}
+
+/* === Laag 1: lijsten, filterbalk en labels ================================
+   Gemeten op de ticketlijst: rij 34px, filterbalk 53px. Na deze laag 27px en
+   33px. */
+@media (min-width: calc(1px + 99999px * (1 - 1))) {
+
+  /* Celpadding stond op 4px boven en onder in lijsten, 6,4px in detailtabellen.
+     padding-block laat de horizontale padding met rust, zodat kolommen niet
+     aan elkaar plakken. */
+  :where(table) :where(th, td),
+  :where([role="row"]) > :where([role="cell"], [role="columnheader"], [role="gridcell"]) {
+    padding-block: var(--ic-row-pad) !important;
+    line-height: var(--ic-line) !important;
+  }
+
+  :where(table) :where(tr),
+  :where([role="row"]) {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  /* Labels waren met 6,3px padding 25px hoog en rekten daarmee de hele rij op.
+     Nu 16px, en dat is wat de rij van 34 naar 27 bracht.
+
+     De lettergrootte staat er hard in en schaalt bewust niet mee met de
+     basislettergrootte. Inserve rekent die in em, dus op 15px root werden de
+     labels 10,5px en dat las niet meer. Op 12px zijn ze nu zelfs groter dan de
+     11,2px van Inserve zelf, in een vakje dat 9px lager is. */
+  .badge {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+    font-size: 12px !important;
+  }
+
+  /* De filterbalk boven de kolommen. Zonder :where(), want hierin zitten
+     Bootstrap-knopklassen die zelf !important gebruiken. Let op min-height:
+     die hield de knop op 38px terwijl height:auto al gezet was. */
+  .in-table-filters .form-control {
+    height: 26px !important;
+    min-height: 0 !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .in-table-filters .btn,
+  .in-table-filters .dropdown > .btn {
+    height: auto !important;
+    min-height: 0 !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+
+  /* De kopieerknop in detailtabellen rekt daar de rij op tot knophoogte. */
+  :where(.model-detail-cell-inner) :where(button) {
+    padding: 0 4px !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  /* Lijsten die geen echte tabel zijn. */
+  :where(ul, ol, [role="list"]) > :where(li, [role="listitem"]) {
+    padding-block: var(--ic-row-pad) !important;
+    margin-block: 0 !important;
+  }
+
+  :where(table) :where(td) {
+    vertical-align: middle !important;
+  }
+}
+
+/* === Laag 2: kolomkoppen vastzetten ======================================= */
+@media (min-width: calc(1px + 99999px * (1 - 1))) {
+  /* Zonder eigen achtergrond schijnen de rijen door de vastgezette kop heen.
+     Canvas is de systeemkleur van de paginaachtergrond en volgt dus het donkere
+     thema. Beide regels staan bewust zonder !important en op nul-specificiteit:
+     heeft Inserve zelf al een kopkleur, dan wint die. */
+  :where(table thead) {
+    background-color: Canvas;
+  }
+
+  :where(table) thead :where(th) {
+    position: sticky !important;
+    top: 0;
+    z-index: 3;
+    background-color: inherit;
+  }
+}
+
+/* === Laag 3: formulieren en keuzelijsten ==================================
+   Gemeten: keuzelijst 38px, invoerveld 28px, knop 26px. */
+@media (min-width: calc(1px + 99999px * (1 - 1))) {
+
+  /* vue-select en de datumkiezer zetten hun complete afmetingenset als
+     CSS-variabelen op :root. Daarop sturen is het robuustst: geen enkele klasse
+     in het spel. Geverifieerd: de keuzelijst ging hiermee van 38px naar 26px.
+     html:root wint van hun eigen :root-regel, ongeacht de volgorde. */
+  /* 21px is bewust gelijk aan de hoogte van een gewone tekstregel in een
+     detailscherm. Klik je daar een veld aan om het te wijzigen, dan komt er een
+     keuzelijst in die regel te staan; met deze waarde groeit de regel nog maar
+     1px in plaats van 5 en blijft de rest van de kaart staan waar hij stond.
+     Gemeten: het vakje wordt 22px en de tekst erin blijft 14px met 21px
+     regelhoogte, dus er wordt niets afgeknipt. */
+  html:root {
+    --vs-min-height: 21px;   /* stond op 38px */
+    /* Horizontaal bewust op de originele 8px: de tekst wordt geclipt op de
+       rand van de value-container, en met 6px marge viel in Ferdium de eerste
+       letter half weg (andere font-afronding dan Chromium in de meetbank).
+       Alleen verticaal wordt er gewonnen. */
+    --vs-padding: 0 8px;     /* stond op 4px 8px */
+    --vs-font-size: 13px;    /* stond op 16px */
+    --vs-line-height: 1.2;   /* stond op 1.5 */
+    --vs-option-padding: 3px 8px;
+    --vs-indicator-icon-size: 14px; /* stond op 20px, past nu binnen 21px */
+    --vs-indicators-gap: 0;
+
+    --dp-cell-size: 28px;    /* stond op 35px */
+    --dp-button-height: 28px;
+    --dp-common-padding: 6px;
+    --dp-input-padding: 3px 30px 3px 10px;
+    --dp-action-row-padding: 4px;
+  }
+
+  :where(input):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  :where(select) {
+    padding-block: 2px !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  :where(textarea) {
+    padding-block: 3px !important;
+    min-height: 0 !important;
+    line-height: var(--ic-line) !important;
+  }
+
+  :where(button),
+  :where(a[role="button"]),
+  :where(input[type="submit"]) {
+    padding-block: 3px !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  :where(label) {
+    margin-block-end: 2px !important;
+    line-height: var(--ic-line) !important;
+  }
+
+  :where(form) :where(fieldset) {
+    margin-block: 4px !important;
+  }
+
+  /* De snel-antwoord-keuzelijst was 26px naast een Bijvoegen-knop van 28px. */
+  .custom-select,
+  .form-select {
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+  }
+}
+
+/* === Laag 4: kopbalk en paginamarges ======================================
+   Gemeten: van de bovenkant van het scherm tot de eerste ticketregel zat 217px
+   aan vaste opmaak. Na deze laag samen met laag 1: 148px. */
+@media (min-width: calc(1px + 99999px * (1 - 1))) {
+
+  /* Vaste kopbalk van 55px. Met header-fixed schuift CoreUI de inhoud met een
+     marge naar beneden, dus die moet mee omlaag. Blijft er een gat of een
+     overlap staan, zet dan deze laag uit. */
+  :where(.app-header) {
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+
+  :where(.app-header) :where(.logo-container, .navbar-brand) {
+    height: 44px !important;
+  }
+
+  :where(.header-fixed) .app-body {
+    margin-top: 44px !important;
+  }
+
+  /* Zonder :where(): dit gaat tegen de Bootstrap-utilities mt-3, py-2 en mb-3
+     in, en die hebben zelf !important. */
+  .app-container.mt-3 {
+    margin-top: 4px !important;
+  }
+
+  /* De statusbalk onder de teksteditor bevat alleen het elementpad van TinyMCE,
+     de "p" die je onder het invoervak ziet staan. Geen sleepgreep, geen
+     woordenteller, dus er gaat niets verloren. Scheelt 25px onder elke editor. */
+  .tox-statusbar {
+    display: none !important;
+  }
+
+  /* Kaarten: 20px padding rondom en 24px marge eronder, op elk detailscherm
+     (gemeten in audit-2026-08-25.json). Zonder :where(), want mb-2/mb-4 en
+     mt-4 zijn Bootstrap-utilities met eigen !important. De werkbalkregel
+     .card-body.py-2 verderop is specifieker en blijft dus gewoon winnen. */
+  .card-body {
+    padding: 10px 14px !important;
+  }
+
+  .card.mb-2,
+  .card.mb-3,
+  .card.mb-4,
+  .card.card-shadow {
+    margin-bottom: 8px !important;
+  }
+
+  .ticket-show-page .row > .mt-4,
+  .model-detail-tabs.mt-4 {
+    margin-top: 8px !important;
+  }
+
+  /* De tabbladenkop op bedrijfs- en contactpersoonschermen hing 48px onder de
+     inhoud erboven. */
+  .model-detail-tabs .d-flex.justify-content-between.px-3 {
+    margin-top: 8px !important;
+    margin-bottom: 2px !important;
+  }
+
+  .b-overlay-wrap .d-flex.justify-content-between.align-items-center {
+    margin-top: 6px !important;
+    margin-bottom: 6px !important;
+  }
+
+  /* "Er zijn (nog) geen berichten" stond in een blok van 49px. */
+  .messages-list small.p-3 {
+    padding: 6px 10px !important;
+  }
+
+  /* De berichtenlijst krijgt geen binnenpadding: de kaartrand hoort strak om
+     de berichten te sluiten in plaats van er 10px omheen te zweven. De row
+     erin heeft Bootstrap-gutters van -15px die normaal door die padding worden
+     opgevangen; zonder compensatie steekt de lijst 14px buiten de kaart. */
+  .card-body:has(.messages-list) {
+    padding: 0 !important;
+  }
+
+  .card-body:has(.messages-list) .row {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  /* De scheidingslijnen in kaarten hebben een negatieve marge in rem die
+     rand-tot-rand liep bij de originele 20px padding. Met 14px padding zweefden
+     ze een paar pixels binnen de rand. Gelijkgetrokken met de card-body. */
+  .card-body .separator {
+    margin-left: -14px !important;
+    margin-right: -14px !important;
+    margin-bottom: 10px !important;
+  }
+
+  /* De actieve-tab-indicator was een balk van 5px die los in de lucht hing,
+     in donkerblauw rgb(26,64,132): op het originele #292929 net zichtbaar, op
+     ons #111111 vrijwel niet. Nu 3px in het oranje accent van Inserve zelf,
+     rustend op een doorlopende basislijn onder de hele tabsrij. Dit is de
+     enige plek waar de skin een kleur forceert, en alleen omdat onze eigen
+     donkerdere achtergrond de originele kleur onzichtbaar maakte. */
+  .active-border-menu {
+    height: 3px !important;
+  }
+
+  html.dark body .active-border-menu {
+    background-color: #ff6c00 !important;
+  }
+
+  .tab-nav-item {
+    padding-bottom: 3px !important;
+  }
+
+  div:has(> .tab-nav-item) {
+    border-bottom: 1px solid var(--ic-rand);
+  }
+
+  /* De zijbalk begon nog op 55px terwijl de kopbalk naar 44px ging: 11px dode
+     lucht boven het eerste menu-item, veroorzaakt door deze laag zelf. */
+  :where(.v-sidebar-menu) {
+    padding-top: 44px !important;
+  }
+
+  .card-body.py-2 {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+
+  /* De paginakop met de titel en de actieknoppen had een min-height van 44px
+     terwijl de inhoud 26px is. */
+  .app-default-header-container {
+    min-height: 0 !important;
+    margin-bottom: 2px !important;
+  }
+
+  .app-default-header-container .object-actions-item {
+    vertical-align: middle !important;
+  }
+
+  .app-default-header-container .btn-lg {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+    line-height: 1.2 !important;
+  }
+
+  /* Versienummer rechtsonder. Klein en grijs, maar het beantwoordt in een
+     oogopslag de vraag die vandaag een paar keer de kern bleek: draait deze
+     omgeving de versie die ik denk? Ferdium kan een oude injectie vasthouden,
+     en een kapotte webview.js laat de hele skin stilletjes wegvallen.
+     tools/build-css.py controleert dat dit nummer gelijk is aan @version. */
+  body::after {
+    content: "skin 1.1.1";
+    position: fixed;
+    right: 4px;
+    bottom: 2px;
+    font-size: 9px;
+    line-height: 1;
+    color: rgb(90, 95, 100);
+    z-index: 99999;
+    pointer-events: none;
+  }
+
+}
+
+/* === Laag 5: zijbalk ======================================================
+   Gemeten: 17 menu-items van 45px, samen 765px. Na deze laag 26px per item
+   ingeklapt en 32px uitgeklapt, samen 442px. */
+@media (min-width: calc(1px + 99999px * (1 - 1))) {
+
+  /* De padding was maar 5px boven en onder, dus de rest zat in het icoon en de
+     regelafstand. Vandaar alle drie. */
+  :where(.v-sidebar-menu) :where(.vsm--link) {
+    padding-block: 2px !important;
+    min-height: 0 !important;
+    line-height: 1.3 !important;
+  }
+
+  /* Alleen de hoogte en het glyph, nadrukkelijk NIET de breedte. Die 30px
+     bepaalt waar de titeltekst begint, en in de ingeklapte balk valt dat punt
+     precies samen met de rechterrand (15px padding + 30px icoon + 5px = 50px).
+     Maak je het icoon 22px breed, dan schuift de titel 8px naar links en piept
+     de eerste letter van elk menu-item onder de rand vandaan. */
+  :where(.v-sidebar-menu) :where(.vsm--icon) {
+    height: 22px !important;
+    line-height: 22px !important;
+    font-size: 13px !important;
+  }
+
+  :where(.v-sidebar-menu) :where(.vsm--title) {
+    line-height: 1.3 !important;
+  }
+
+  /* De uitklappijl was 30px en hield daarmee het hele item op 40px, ook nadat
+     padding, icoon en regelafstand al omlaag waren. Hiermee ging het item van
+     40 naar 32px en het hele menu van 765 naar 544px. */
+  :where(.v-sidebar-menu) :where(.vsm--arrow) {
+    height: 20px !important;
+  }
+
+  /* De inklapknop onderaan de zijbalk was 65px hoog. min-height staat erbij
+     zodat de regel ook werkt als de formulierlaag uitstaat. */
+  :where(.v-sidebar-menu) :where(.vsm--toggle-btn) {
+    height: 28px !important;
+    min-height: 0 !important;
+    line-height: 24px !important;
+  }
+
+  /* De breedte van de zijbalk raken we bewust niet aan: de inhoud ernaast wordt
+     met een eigen marge opzij gezet en die twee moeten gelijk blijven lopen. */
+}
+
+/* === Laag 6: ticketscherm ================================================= */
+@media (min-width: calc(1px + 99999px * (1 - 1))) {
+
+  /* Inserve zet de breedte van de werkbalk naast een ticket zelf als variabele,
+     dus die kunnen we bijstellen zonder ook maar een klasse te raken. */
+  html:root {
+    --ticket-workspace-sidebar-width: 360px; /* stond op 440px */
+  }
+
+  /* Het kopblok van de berichtenkolom had 16px onderpadding. */
+  .ticket-show-page .d-flex.flex-direction-column.px-3 {
+    padding-bottom: 4px !important;
+  }
+
+}
+
+/* === Laag 7: labels naast de waarde =======================================
+   Op detailschermen staat elk veld als een div met een strong als label en de
+   waarde in een div daaronder. Als grid met twee kolommen komen ze naast
+   elkaar te staan, zoals in TOPdesk. Gemeten op een ticket: het veldenblok ging
+   van 576 naar 264px en de hele kaart van 618 naar 282px, meer dan de helft.
+
+   Zit een veld met meer dan twee onderdelen erin, dan loopt dat door naar een
+   volgende rij binnen datzelfde veld. De rest van het scherm blijft heel, en
+   anders zet je deze laag uit. */
+@media (min-width: calc(1px + 99999px * (1 - 1))) {
+  /* center in plaats van baseline: bij waarden met een badge of icoon rekt
+     een baseline de regel op (Sjabloon werd 39px waar de rest 20px is), met
+     center staan alle tien rijen op exact 20px. */
+  .form-options-menu > div {
+    display: grid !important;
+    grid-template-columns: minmax(0, var(--ic-label-width)) 1fr;
+    align-items: center;
+    column-gap: 6px;
+    margin-bottom: 2px !important;
+  }
+
+  /* Badges en iconen in waarden: strak gecentreerd op de tekstregel. De
+     top van -1px is bewust; een blokje van 16px valt in een regel van 20px
+     nooit exact op het midden met hele pixels, dit is de dichtstbijzijnde. */
+  .form-options-menu .badge,
+  .form-options-menu i.fa {
+    vertical-align: middle !important;
+    position: relative;
+    top: -1px;
+  }
+
+  .form-options-menu .badge {
+    line-height: 1.1 !important;
+  }
+
+  /* De waarde zat in een aanklikbaar blokje met 2,4px padding boven en onder. */
+  .form-options-menu > div > div > .clickable-item {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+}
+
+/* === Laag 8: vierkant en vlak =============================================
+   Gemeten afronding: kaarten 12px met een slagschaduw van 36px blur, knoppen
+   4px, tabbladen 5px, de teksteditor 10px. Alles naar nul, met twee
+   uitzonderingen. Het avatarbolletje blijft rond, want dat hoort rond. En de
+   slagschaduw van kaarten wordt geen 'geen', maar een streep van 1px: zonder
+   schaduw valt de rand van een kaart weg tegen de achtergrond. Die streep
+   gebruikt color-mix op currentColor en volgt dus vanzelf het donkere thema.
+
+   Let op bij het uitbreiden van de uitzonderingen: [class*="toggle"] lijkt
+   veilig maar sluit ook elke Bootstrap dropdown-toggle uit, en dan blijven al
+   je knoppen rond. Dat kostte een ronde om te vinden. */
+@media (min-width: calc(1px + 99999px * (1 - 1))) {
+  html:root {
+    --vs-border-radius: 0;
+    --vs-multi-value-border-radius: 0;
+    --dp-border-radius: 0;
+    --dp-cell-border-radius: 0;
+  }
+
+  :where(.card, .btn, .badge, .form-control, .dropdown-menu, .modal-content,
+         .alert, .list-group-item, .tab-nav-item, .custom-select, .vue-select,
+         .v-select, .messages-list, .tox, .tox-tinymce, .tox-tbtn,
+         input, select, textarea, button):not(.rounded-circle):not(.avatar-badge):not([class*="switch"]) {
+    border-radius: 0 !important;
+  }
+
+  /* De Bootstrap-utilities zetten zelf !important, dus die moeten op eigen
+     specificiteit worden overschreven. rounded-circle staat er bewust niet
+     tussen. */
+  .rounded,
+  .rounded-sm,
+  .rounded-lg,
+  .rounded-pill,
+  .rounded-top,
+  .rounded-right,
+  .rounded-bottom,
+  .rounded-left {
+    border-radius: 0 !important;
+  }
+
+  :where(.card, .card-shadow) {
+    box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent) !important;
+  }
+}
+
+/* === Laag 9: eigen achtergrondkleuren in het donkere thema ================
+   Alleen actief onder html.dark, dus het lichte thema blijft ongemoeid.
+
+   Inserve gebruikt in het donker twee grondkleuren, en die lopen niet langs de
+   lijn links/rechts maar langs de lijn paneel/ondergrond:
+
+     #292929  zijbalk, kaarten, tabellen, teksteditor, meldingenpaneel
+     #202020  pagina, kopbalk, invoervelden, uitklaplijsten
+     #232323  het uitklapmenu en de knop van de zijbalk
+
+   De lijsten hieronder komen uit een scan van alle 65 regels die deze kleuren
+   zetten, niet uit giswerk. Wil je hem opnieuw draaien na een Inserve-update,
+   gebruik dan research/kleuren.js.
+
+   Waarschuwing bij het nameten van kleuren: invoervelden hebben
+   transition: border-color 0.15s. Een lopende transitie overschrijft alles, ook
+   !important, en in een tabblad dat niet in beeld staat lopen animatieframes
+   niet. Je meet dan eeuwig de oude kleur terwijl de regel gewoon klopt. Zet bij
+   het meten tijdelijk transition: none op alles.
+
+   De onderlinge volgorde volgt die van Inserve zelf: de pagina is het donkerst,
+   het paneel daarop een tint lichter, en de rand het lichtst. Inserve doet dat
+   met #202020 / #292929 / rgb(55,57,59); wij met dezelfde trapsgewijze opbouw
+   maar donkerder:
+
+     #111111  pagina, kopbalk en de invoervelden zelf (donkerst)
+     #151515  kaarten, zijbalk, tabellen, teksteditor (het vlak eronder)
+     #232527  randen: net zichtbaar boven het kaartvlak (+16 helderheid).
+
+   Waarschuwing uit de praktijk: draait er in Ferdium een dark-mode-motor
+   (DarkReader) over de site heen, dan herschrijft die deze kleuren volledig.
+   Een donkere rand van rgb(25,26,27) kwam er dan uit als rgb(134,125,110),
+   dus vijf keer lichter en met een warme zweem. Wie op dat beeld gaat
+   bijstellen, stelt het verkeerde probleem af. Controleer dat eerst. Let op waar een rand
+              ligt bij het kiezen van deze waarde: hij grenst vooral aan het
+              KAARTVLAK (#151515) en niet aan de pagina, dus meet het verschil
+              daartegen. Een rand die maar 6 punten helderheid boven het
+              kaartvlak zit is in de praktijk onzichtbaar.
+
+   Invoervelden liggen bewust op de pagina-kleur en dus donkerder dan het vlak
+   waarop ze staan: dat is hoe je ziet dat er iets in te vullen valt. */
+@media (min-width: calc(1px + 99999px * (1 - 1))) {
+
+  /* Panelen: was #292929 en #232323. */
+  html.dark body :is(
+    #time-registration-form .input-group .btn-secondary,
+    .bg-dark,
+    .bg-light,
+    .bg-primary,
+    .card,
+    .card-footer,
+    .card-header,
+    .column-pinned-right,
+    .custom-telephone-hover,
+    .custom-telephone-popover,
+    .dashboard-tabs,
+    .dropdown-item:hover,
+    .in-confirmation-dialog,
+    .logo-container,
+    .menu.custom-vselect .menu-option.focused,
+    .menu.custom-vselect .menu-option.focused.selected,
+    .menu.custom-vselect .menu-option:hover,
+    .messages-divider-spacer,
+    .nav.nav-tabs.card-header-tabs .nav-link,
+    .notification-dropdown .dropdown-menu,
+    .notification-dropdown .footer,
+    .notification-dropdown .header,
+    .notification-dropdown .notifications-container,
+    .search-wrapper,
+    .subscription-lines,
+    .tab-content,
+    .table,
+    .table.table-sticky thead th,
+    .table thead,
+    .tasks-card > .card-body,
+    .ticket-workspace-sidebar--dark,
+    .ticket-workspace-sidebar--dark .ticket-workspace-sidebar__section,
+    .ticket-workspace-sidebar-trigger--dark,
+    .top-extension,
+    .top-extension input,
+    .tox-tbtn svg,
+    .tox-tinymce,
+    .tox-tinymce .tox-editor-header,
+    .tox-tinymce .tox-tbtn,
+    .tox-tinymce .tox-toolbar-overlord,
+    .tox-tinymce .tox-toolbar__primary,
+    .tox-toolbar,
+    .v-sidebar-menu,
+    .v-sidebar-menu .vsm--dropdown,
+    .v-sidebar-menu .vsm--link_open,
+    .vsm--toggle-btn,
+    .vue-select .menu .menu-option.focused,
+    .vue-select .menu .menu-option.focused.selected,
+    .vue-select .menu .menu-option:hover,
+    div.vs__selected-options .vs__selected
+  ) {
+    background-color: var(--ic-bg-paneel) !important;
+  }
+
+  /* Ondergrond en invoervelden: was #202020. */
+  html.dark body :is(
+    .bg-darker,
+    .btn-outline-dark,
+    .ck-cp-container,
+    .control,
+    .custom-offcanvas,
+    .custom-offcanvas table,
+    .custom-offcanvas td,
+    .custom-offcanvas th,
+    .custom-offcanvas-body,
+    .custom-offcanvas-body table,
+    .custom-offcanvas-body td,
+    .custom-offcanvas-body th,
+    .custom-offcanvas-header,
+    .custom-offcanvas-header table,
+    .custom-offcanvas-header td,
+    .custom-offcanvas-header th,
+    .date-time-picker-input,
+    .dropdown-menu,
+    .e-field:disabled,
+    .e-field:focus,
+    .form-control:disabled,
+    .form-control:focus,
+    .input-group-text,
+    .menu.custom-vselect .menu-option,
+    .new-header,
+    .order-input-group .order-btn,
+    .page-item,
+    .page-item .page-link,
+    .table .dropdown .dropdown-toggle,
+    .taggable-no-options,
+    .tags-input-root,
+    .task-item,
+    .ticket-sla,
+    .ticket-workspace-sidebar--dark .ticket-workspace-sidebar__eyebrow,
+    .ticket-workspace-sidebar--dark .ticket-workspace-sidebar__header,
+    .ticket-workspace-sidebar--dark .ticket-workspace-sidebar__hero,
+    .ticket-workspace-sidebar__mobile-close--dark,
+    .toast-notification-container .toast-notification,
+    .v-select-append .btn-secondary,
+    .v-select-prepend .btn-secondary,
+    .vs__dropdown-menu,
+    .vs__dropdown-toggle,
+    .vue-select,
+    .vue-select .menu .menu-option,
+    .vue-select .no-results,
+    input,
+    input:focus,
+    select,
+    textarea
+  ),
+  html.dark body {
+    background-color: var(--ic-bg-basis) !important;
+  }
+
+  /* De datumkiezer zet zijn achtergrond via een eigen variabele. */
+  html.dark body .dp__theme_dark {
+    --dp-background-color: var(--ic-bg-basis) !important;
+  }
+
+  /* De achtergrondregel hierboven zet ook een DEKKENDE kleur op het onzichtbare
+     zoekveldje dat vue-select in elke keuzelijst heeft staan. Dat veldje ligt
+     op dezelfde plek als de eerste letter van de waarde. In Chromium is het 2px
+     breed en valt het niet op, maar rendert het ergens breder (andere
+     fontmetriek, schaling, Electron), dan schuift er een dekkend blokje over de
+     eerste letter heen: het ziet eruit als een schaduw binnen het veld.
+
+     Vandaar deze uitzondering, met genoeg klassen om van de regel hierboven te
+     winnen; die haalt via zijn langste selector (0,3,2) aan specificiteit. */
+  html.dark body .vue-select .control .value-container input,
+  html.dark body .vue-select .control input.search-input,
+  html.dark body .vue-select input,
+  html.dark body .control input {
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  /* Randen. Inserve gebruikt in het donker rgb(55, 57, 59) in 146 regels, en dat
+     is te licht tegen een bijna-zwart paneel. Nu #232527. Alleen de constructieve randen,
+     nadrukkelijk niet de accentranden van knoppen en meldingen: die houden hun
+     eigen kleur. */
+  html.dark body :is(
+    .card,
+    .card-header,
+    .card-footer,
+    .table,
+    .table td,
+    .table th,
+    .form-control,
+    .separator,
+    .dropdown-menu,
+    .list-group-item,
+    .tab-content,
+    .nav-tabs,
+    .nav-tabs .nav-link,
+    .input-group-text,
+    .vue-select .control,
+    .tox,
+    .tox-tinymce,
+    .tox-tinymce .tox-editor-header,
+    .modal-content,
+    .messages-list,
+    input,
+    select,
+    textarea
+  ) {
+    border-color: var(--ic-rand) !important;
+  }
+
+  /* Outline-knoppen hielden hun accentrand (rgb(26,64,132), helderheid 74)
+     terwijl al het andere op 26 zit. Dat waren daarmee veruit de lichtste
+     lijnen op het scherm. De tekst en het icoon in de knop houden hun
+     accentkleur, dus de knop blijft herkenbaar; alleen de omlijning dempt. */
+  html.dark body :is(.btn-outline-primary, .btn-outline-secondary,
+    .btn-outline-dark, .btn-outline-light, .btn-outline, [class*="btn-outline"]) {
+    border-color: var(--ic-rand) !important;
+  }
+
+  /* De streep om kaarten uit laag 8 volgt dezelfde kleur in het donkere thema. */
+  html.dark body :is(.card, .card-shadow) {
+    box-shadow: 0 0 0 1px var(--ic-rand) !important;
+  }
+
+  /* De inhoud van een bericht stond op zuiver wit (.message-cloud-background),
+     als enige lichte vlak in het donkere thema. Nu de paneelkleur, met lichte
+     tekst erbij (zonder !important, zodat inline kleuren van HTML-mails blijven
+     winnen). Let op: een e-mail met eigen donkere inline tekstkleuren kan
+     hierdoor slecht leesbaar worden; zet dan deze laag uit of meld het.
+     De wrapper eromheen (.message-grid, #262626) blijft bewust staan: die tint
+     markeert een verborgen notitie en is functioneel onderscheid. */
+  html.dark body .message-cloud-background {
+    background-color: var(--ic-bg-paneel) !important;
+    border: none !important;
+  }
+
+  html.dark body .message-cloud-background,
+  html.dark body .message-cloud-background p,
+  html.dark body .message-cloud-background div,
+  html.dark body .message-cloud-background span {
+    color: #ffffff;
+  }
+
+  /* Tekst naar zuiver wit. Inserve gebruikt in het donker een mix van vier
+     gedempte tinten (251, 234, 224 en 189-grijs) die samen een vale indruk
+     geven. Bewust via overerving en gewone specificiteit, zonder !important:
+     alles met een eigen expliciete kleur (badges met donkere tekst op een
+     licht vlak, statuskleuren, oranje accenten) blijft daardoor ongemoeid.
+     Alleen .text-muted (datums, versienummer) blijft bewust gedempt, anders
+     schreeuwt metadata even hard als inhoud. */
+  html.dark body {
+    color: #fff;
+  }
+
+  html.dark body :is(a, input, select, textarea, .vue-select, .control,
+    .single-value, .multi-value-label, .menu-option, .dropdown-menu,
+    .dropdown-item, .input-group-text, .timer-dropdown-toggle,
+    .ins-select-box span, .vsm--title, strong, th, .clickable-item,
+    .cell-content, .tab-nav-item, p) {
+    color: #fff;
+  }
+}
+
+/* === Laag 11: extern RMM-dashboard op de cockpit ==========================
+   Het cockpitscherm bevat een tegel met een iframe naar de wallchart van
+   systemmonitor.eu.com (N-able). Die neemt een blok van 1260x554 in beslag.
+
+   Aangesproken op de bron van het iframe in plaats van op het id: dat id bevat
+   backslashes (App\Models\Tenant\ExternalDashboard) en die zijn in CSS lastig
+   te ontsnappen. Het tweede stuk vangt hem alsnog op naam, voor het geval de
+   bron ooit verandert.
+
+   Let op: dit verbergt de tegel, maar het iframe wordt nog wel geladen. Wil je
+   ook dat verkeer weg, dan moet de tegel uit je cockpit-indeling in Inserve
+   zelf, of we halen hem via webview.js uit de DOM. */
+@media (min-width: calc(1px + 99999px * (1 - 1))) {
+  .vue-grid-item:has(iframe[src*="systemmonitor"]),
+  .vue-grid-item:has(iframe.iframe-widget[src*="wallchart"]),
+  .vue-grid-item[id*="ExternalDashboard"] {
+    display: none !important;
+  }
+}
+
+/* === Laag 12: feedbackwidget verbergen ==================================== */
+/* Featurebase legt een vaste laag van 360px breed over de volle schermhoogte.
+   Standaard uit, want het is ook de knop waarmee je feedback geeft. */
+@media (min-width: calc(1px + 99999px * (1 - 0))) {
+  :where([data-featurebase-widget]) {
+    display: none !important;
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "inserve",
+  "name": "Inserve",
+  "version": "1.1.0",
+  "description": "Inserve PSA, met een compacte skin en donkere berichtweergave",
+  "main": "index.js",
+  "license": "MIT",
+  "config": {
+    "serviceURL": "https://{teamId}.inserve.nl",
+    "hasTeamId": true,
+    "urlInputSuffix": ".inserve.nl"
+  }
+}

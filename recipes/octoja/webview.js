@@ -1,0 +1,167 @@
+const { webFrame } = require('electron');
+
+// Runs in the page's own context, see the bottom of this file.
+//
+// Ferdium replaces window.open with a version that lives in its preload
+// script and reaches the page through Electron's context bridge. That bridge
+// cannot pass a window handle back, so the page never learns that a popup was
+// closed. octoja keeps the handle of its Remote Desktop and Terminal popup and
+// refuses to open a second one while it believes the first is still there.
+//
+// Popups (a call with a window name or window features) therefore go to the
+// browser's own window.open again, borrowed from a hidden iframe because the
+// original on this page has been overwritten. Plain links keep going through
+// Ferdium, so they still open in the default browser.
+const pageScript = () => {
+  if (window.__ferdiumOctojaPatched) return;
+  window.__ferdiumOctojaPatched = true;
+
+  let fallback = null;
+
+  const nativeOpen = () => {
+    let frame = document.getElementById('ferdium-octoja-native-open');
+    if (!frame) {
+      frame = document.createElement('iframe');
+      frame.id = 'ferdium-octoja-native-open';
+      frame.setAttribute('aria-hidden', 'true');
+      frame.style.display = 'none';
+      document.documentElement.append(frame);
+    }
+    return frame.contentWindow.open;
+  };
+
+  // Ferdium gives its popup windows no context menu, so there is no Copy or
+  // Paste to click on. The popups get the habits of a terminal instead:
+  // selecting text with the mouse copies it, a right-click pastes.
+
+  // A terminal keeps its selection to itself instead of using the page's text
+  // selection, but it does answer a copy event. Sending one and reading what
+  // comes back works for both.
+  const selectedText = popup => {
+    const doc = popup.document;
+    let text = '';
+    try {
+      const data = new popup.DataTransfer();
+      const probe = new popup.ClipboardEvent('copy', {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      });
+      (doc.activeElement || doc.body).dispatchEvent(probe);
+      text = data.getData('text/plain');
+    } catch {
+      text = '';
+    }
+    return text || String(popup.getSelection() || '');
+  };
+
+  const onMouseUp = (popup, event) => {
+    if (event.button !== 0) return;
+    // Give the page a moment to finish its selection first.
+    setTimeout(() => {
+      const text = selectedText(popup);
+      if (text) popup.navigator.clipboard.writeText(text).catch(() => {});
+    }, 50);
+  };
+
+  // Parts of the page that handle the right-click themselves, such as the
+  // Remote Desktop view, are left alone.
+  const onContextMenu = (popup, event) => {
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    const doc = popup.document;
+    popup.navigator.clipboard
+      .readText()
+      .then(text => {
+        if (!text) return;
+        const target = doc.activeElement || doc.body;
+        const data = new popup.DataTransfer();
+        data.setData('text/plain', text);
+        const paste = new popup.ClipboardEvent('paste', {
+          clipboardData: data,
+          bubbles: true,
+          cancelable: true,
+        });
+        const unhandled = target.dispatchEvent(paste);
+        const editable =
+          target.isContentEditable ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'INPUT';
+        if (unhandled && editable) {
+          doc.execCommand('insertText', false, text);
+        }
+      })
+      .catch(() => {});
+  };
+
+  // A page that asks "are you sure you want to leave?" gets a confirmation
+  // dialog in a browser. Ferdium shows no such dialog and simply refuses to
+  // close the window, so the X in the title bar appears dead. Keeping the
+  // question from being asked lets the window close.
+  const onBeforeUnload = event => {
+    event.stopImmediatePropagation();
+  };
+
+  // The popup starts empty and then loads its page, and it may reload later,
+  // so the listeners are (re)attached whenever a fresh document shows up.
+  const watchPopup = popup => {
+    const timer = setInterval(() => {
+      try {
+        if (popup.closed) {
+          clearInterval(timer);
+          return;
+        }
+        if (
+          popup.location.href === 'about:blank' ||
+          popup.document.readyState === 'loading' ||
+          popup.__ferdiumOctojaPopup
+        ) {
+          return;
+        }
+        popup.__ferdiumOctojaPopup = true;
+        popup.addEventListener('mouseup', event => onMouseUp(popup, event));
+        popup.addEventListener('contextmenu', event =>
+          onContextMenu(popup, event),
+        );
+        popup.addEventListener('beforeunload', onBeforeUnload, true);
+      } catch {
+        // Navigated to another origin: out of reach, stop watching.
+        clearInterval(timer);
+      }
+    }, 500);
+  };
+
+  const patched = function open(url, target, features) {
+    const isPopup = Boolean(url) && Boolean(target || features);
+    if (!isPopup) {
+      return fallback ? fallback(url, target, features) : null;
+    }
+    const handle = nativeOpen().call(window, url, target, features);
+    if (handle) watchPopup(handle);
+    return handle;
+  };
+
+  // Ferdium installs its own window.open shortly after the page starts, and
+  // again after every reload. Whoever comes last wins, so keep checking.
+  const apply = () => {
+    if (window.open !== patched) {
+      fallback = window.open;
+      window.open = patched;
+    }
+  };
+  apply();
+  setInterval(apply, 1000);
+};
+
+module.exports = Ferdium => {
+  const run = () => {
+    webFrame.executeJavaScript(`(${pageScript.toString()})();`);
+  };
+
+  run();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', run);
+  }
+
+  return Ferdium;
+};
