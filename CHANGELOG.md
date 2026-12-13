@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- octoja 1.2.0: badge with the number of open cases plus the number of devices
+  that have a critical or warning alert, refreshed every minute.
+
 ## 1.0.0
 
 - First release of the combined repository. It replaces the separate

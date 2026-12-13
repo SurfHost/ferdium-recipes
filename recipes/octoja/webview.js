@@ -153,7 +153,46 @@ const pageScript = () => {
   setInterval(apply, 1000);
 };
 
+// Badge: open cases plus devices that have a critical or warning alert. Both
+// come from the same API the dashboard uses, with the session of the page.
+const getJson = async (path, options) => {
+  const response = await fetch(path, { credentials: 'same-origin', ...options });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+};
+
+const countAlerts = data => {
+  const groups = [...(data.customers || []), data.unassigned || {}];
+  let total = 0;
+  for (const group of groups) {
+    total += (group.criticalCount || 0) + (group.warningCount || 0);
+  }
+  return total;
+};
+
+const updateBadge = async Ferdium => {
+  try {
+    const [cases, dashboard] = await Promise.all([
+      getJson('/api/tickets?page=1&pageSize=1&excludeClosed=true'),
+      getJson('/api/dashboard/customers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      }),
+    ]);
+    Ferdium.setBadge((cases.total || 0) + countAlerts(dashboard));
+  } catch {
+    // Not signed in, or no connection: show nothing rather than an old count.
+    Ferdium.setBadge(0);
+  }
+};
+
 module.exports = Ferdium => {
+  if (window.top === window) {
+    updateBadge(Ferdium);
+    setInterval(() => updateBadge(Ferdium), 60_000);
+  }
+
   const run = () => {
     webFrame.executeJavaScript(`(${pageScript.toString()})();`);
   };

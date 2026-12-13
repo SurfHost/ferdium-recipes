@@ -1,7 +1,7 @@
 {
   "id": "octoja",
   "name": "octoja",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "octoja RMM",
   "main": "index.js",
   "license": "MIT",

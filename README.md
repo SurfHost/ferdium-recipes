@@ -6,7 +6,7 @@ not in Ferdium's own catalogue.
 | Recipe | Service | Address | What it adds |
 | --- | --- | --- | --- |
 | [`inserve`](recipes/inserve) | [Inserve](https://inserve.nl) PSA | `<name>.inserve.nl` | A compact skin and dark message view, see [inserve-skin](inserve-skin/README.md) (Dutch) |
-| [`octoja`](recipes/octoja) | [octoja](https://octoja.com) RMM | `<name>.eu1.octoja.cloud` or your own domain | Working Remote Desktop and Terminal popups, copy and paste in the terminal |
+| [`octoja`](recipes/octoja) | [octoja](https://octoja.com) RMM | `<name>.eu1.octoja.cloud` or your own domain | Badge with open cases and alerts, working Remote Desktop and Terminal popups, copy and paste in the terminal |
 | [`kbhost`](recipes/kbhost) | [KBHost](https://kbhost.nl) | fixed | Switches the site's No Sleep toggle off |
 | [`dockge`](recipes/dockge) | [Dockge](https://github.com/louislam/dockge) | your own URL | Name and icon |
 | [`headscale`](recipes/headscale) | [Headscale](https://github.com/juanfont/headscale) admin interface | your own URL | Name and icon |
@@ -45,6 +45,8 @@ the old folders and restart Ferdium.
 - **Own domain** (a CNAME to your instance): choose the custom server option
   and enter the full URL. Otherwise enter your instance name, e.g. `company`
   for `https://company.eu1.octoja.cloud`.
+- **Badge.** The number of open cases plus the number of devices with a
+  critical or warning alert, refreshed every minute.
 - **Popups.** octoja opens Remote Desktop and Terminal in a popup window and
   keeps track of it. Ferdium replaces `window.open` with a version of its own
   that cannot hand the popup's window handle back to the page, so octoja never
