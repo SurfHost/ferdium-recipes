@@ -113,6 +113,23 @@ const pageScript = () => {
     event.stopImmediatePropagation();
   };
 
+  // The page may have registered its question before these listeners were
+  // attached, in which case it is asked first after all. Taking away the
+  // three ways a page can ask it covers that case.
+  const allowClosing = popup => {
+    const proto = popup.BeforeUnloadEvent.prototype;
+    Object.defineProperty(proto, 'preventDefault', {
+      configurable: true,
+      writable: true,
+      value() {},
+    });
+    Object.defineProperty(proto, 'returnValue', {
+      configurable: true,
+      get: () => '',
+      set() {},
+    });
+  };
+
   // The popup starts empty and then loads its page, and it may reload later,
   // so the listeners are (re)attached whenever a fresh document shows up.
   const watchPopup = popup => {
@@ -124,12 +141,14 @@ const pageScript = () => {
         }
         if (
           popup.location.href === 'about:blank' ||
-          popup.document.readyState === 'loading' ||
-          popup.__ferdiumOctojaPopup
+          popup.document.readyState === 'loading'
         ) {
           return;
         }
+        if (popup.onbeforeunload) popup.onbeforeunload = null;
+        if (popup.__ferdiumOctojaPopup) return;
         popup.__ferdiumOctojaPopup = true;
+        allowClosing(popup);
         popup.addEventListener('mouseup', event => onMouseUp(popup, event));
         popup.addEventListener('contextmenu', event =>
           onContextMenu(popup, event),

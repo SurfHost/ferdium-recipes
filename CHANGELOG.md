@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- octoja 1.2.2: the X in a popup's title bar did not close the window.
+
 ## 1.1.1
 
 - octoja 1.2.1: a right-click in the terminal popup pasted the text twice.
