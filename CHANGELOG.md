@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- octoja 1.2.1: a right-click in the terminal popup pasted the text twice.
+
 ## 1.1.0
 
 - octoja 1.2.0: badge with the number of open cases plus the number of devices

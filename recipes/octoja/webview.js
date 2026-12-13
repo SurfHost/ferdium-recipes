@@ -82,7 +82,18 @@ const pageScript = () => {
           bubbles: true,
           cancelable: true,
         });
-        const unhandled = target.dispatchEvent(paste);
+        // A terminal takes the text from the paste event and stops the event
+        // there, without marking it as handled. An event that never reaches
+        // the window has been dealt with; inserting the text as well would
+        // paste it twice.
+        let reachedWindow = false;
+        const mark = () => {
+          reachedWindow = true;
+        };
+        popup.addEventListener('paste', mark);
+        const notCancelled = target.dispatchEvent(paste);
+        popup.removeEventListener('paste', mark);
+        const unhandled = notCancelled && reachedWindow;
         const editable =
           target.isContentEditable ||
           target.tagName === 'TEXTAREA' ||
