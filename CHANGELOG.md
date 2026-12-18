@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.3
+
+- octoja 1.2.3: the badge counts critical alerts only, warnings no longer
+  add to it.
+
 ## 1.1.2
 
 - octoja 1.2.2: the X in a popup's title bar did not close the window.

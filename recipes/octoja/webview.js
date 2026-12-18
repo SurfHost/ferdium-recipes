@@ -183,7 +183,7 @@ const pageScript = () => {
   setInterval(apply, 1000);
 };
 
-// Badge: open cases plus devices that have a critical or warning alert. Both
+// Badge: open cases plus devices that have a critical alert. Both
 // come from the same API the dashboard uses, with the session of the page.
 const getJson = async (path, options) => {
   const response = await fetch(path, { credentials: 'same-origin', ...options });
@@ -195,7 +195,7 @@ const countAlerts = data => {
   const groups = [...(data.customers || []), data.unassigned || {}];
   let total = 0;
   for (const group of groups) {
-    total += (group.criticalCount || 0) + (group.warningCount || 0);
+    total += group.criticalCount || 0;
   }
   return total;
 };

@@ -46,7 +46,7 @@ the old folders and restart Ferdium.
   and enter the full URL. Otherwise enter your instance name, e.g. `company`
   for `https://company.eu1.octoja.cloud`.
 - **Badge.** The number of open cases plus the number of devices with a
-  critical or warning alert, refreshed every minute.
+  critical alert, refreshed every minute. Warnings are not counted.
 - **Popups.** octoja opens Remote Desktop and Terminal in a popup window and
   keeps track of it. Ferdium replaces `window.open` with a version of its own
   that cannot hand the popup's window handle back to the page, so octoja never
